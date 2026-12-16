@@ -481,8 +481,7 @@ class SettingsWidget {
         // build version information
         const text = `
         Distribution: ${GLib.get_os_info('NAME') ?? 'UNKNOWN'} ${GLib.get_os_info('VERSION') ?? ""}
-        GNOME Shell: ${this._getGnomeVersion()}\
-        ${this._getLastDisplayServer()}
+        GNOME Shell: ${this._getGnomeVersion()}
         PaperWM version: ${this.extension.metadata['version-name'] ?? 'UNKNOWN'}\
         ${this._getExtensions()}
         `.split('\n')
@@ -531,20 +530,6 @@ class SettingsWidget {
         } catch (error) {
             console.error(error);
             return 'UNKNOWN';
-        }
-    }
-
-    /**
-     * Returns the last used display server (Wayland / X11)
-     * @returns String
-     */
-    _getLastDisplayServer() {
-        const ds = this._settings.get_string('last-used-display-server');
-        if (ds.length > 0) {
-            return `\nDisplay server: ${ds}`;
-        }
-        else {
-            return "";
         }
     }
 

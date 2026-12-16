@@ -99,20 +99,12 @@ export default class PaperWM extends Extension {
         return this.getConfigDir().query_exists(null);
     }
 
-    hasUserConfigFile() {
-        return this.getConfigDir().get_child("user.js").query_exists(null);
-    }
-
     hasUserStyleFile() {
         return this.getConfigDir().get_child("user.css").query_exists(null);
     }
 
     /**
-     * Update the metadata.json in user config dir to always keep it up to date.
-     * We copy metadata.json to the config directory so gnome-shell-mode
-     * knows which extension the files belong to (ideally we'd symlink, but
-     * that trips up the importer: Extension.imports.<complete> in
-     * gnome-shell-mode crashes gnome-shell..)
+     * Update the metadata.json and default user.css in the user config dir.
      */
     updateUserConfigFiles() {
         if (!this.configDirExists()) {
@@ -158,23 +150,6 @@ export default class PaperWM extends Extension {
         }
 
         this.updateUserConfigFiles();
-
-        /* TODO: figure out something here
-        fmuellner:
-        > you can't
-        > as I said, it's part of gjs legacy imports
-        > you'll have to do something like const userMod = await import(${this.getConfigDir()}/user.js)
-        */
-        /*
-        // add to searchpath if user has config file and action user.js
-        if (this.hasUserConfigFile()) {
-            let SearchPath = Extension.imports.searchPath;
-            let path = this.getConfigDir().get_path();
-            if (!SearchPath.includes(path)) {
-                SearchPath.push(path);
-            }
-        }
-        */
     }
 
     /**

@@ -14,14 +14,10 @@ import os
 import signal
 
 import gi
+gi.require_version('GLibUnix', '2.0')
 gi.require_version('Gst', '1.0')
-from gi.repository import Gio, GLib, Gst  # noqa: E402
-try:  # GLib 2.80+; older GLib (GNOME 45) has it in GLib
-    gi.require_version('GLibUnix', '2.0')
-    from gi.repository import GLibUnix  # noqa: E402
-    unix_signal_add = GLibUnix.signal_add
-except (ValueError, ImportError):
-    unix_signal_add = GLib.unix_signal_add
+from gi.repository import Gio, GLib, GLibUnix, Gst  # noqa: E402
+unix_signal_add = GLibUnix.signal_add
 
 parser = argparse.ArgumentParser()
 parser.add_argument('width', type=int)

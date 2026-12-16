@@ -9,12 +9,10 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Ripples from 'resource:///org/gnome/shell/ui/ripples.js';
-import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 
 import { Lib } from './imports.js';
 
 const Display = global.display;
-export let version = Config.PACKAGE_VERSION.split('.').map(Number);
 
 let warpRipple;
 
@@ -109,31 +107,8 @@ export function setBackgroundImage(actor, resource_path) {
 /**
  * Internal mode tracking for ActionDispatcher.
  * Tracks whether the dispatcher was requested for keyboard, pointer, or both.
- * Replaces the removed Clutter.GrabState enum (GNOME 50+).
  */
 export const DispatcherMode = { NONE: 0, POINTER: 1, KEYBOARD: 2 };
-
-export function is_wayland_compositor() {
-    if (typeof Meta.is_wayland_compositor === 'function')
-        return Meta.is_wayland_compositor();
-
-    return true; // GNOME 50+ is always a Wayland compositor
-}
-
-/**
- * Backwards compatible function.  Attempts to use Cogl.Color with a fallback
- * to Clutter.Color.
- * @param {String} colorString
- */
-export function color_from_string(colorString) {
-    try {
-        // Gnome 47+ merged Clutter.Color into Cogl.Color
-        return Cogl.Color.from_string(colorString);
-    } catch (error) {
-        // fallback for Gnome 45, 46
-        return Clutter.Color.from_string(colorString);
-    }
-}
 
 
 // // Debug and development utils
@@ -186,7 +161,7 @@ export function toggleCloneMarks() {
         if (metaWindow.clone) {
             metaWindow.clone.opacity = 190;
             metaWindow.clone.__oldOpacity = 190;
-            metaWindow.clone.background_color = color_from_string("red")[1];
+            metaWindow.clone.background_color = Cogl.Color.from_string("red")[1];
         }
     }
     function unmarkCloneOf(metaWindow) {
@@ -283,8 +258,7 @@ export function warpPointerToMonitor(monitor, params = { center: false, ripple: 
  * Optionally shows a ripple effect after warp.
  */
 export function warpPointer(x, y, ripple = true) {
-    const seat = (global.stage.get_context?.().get_backend() ??
-        Clutter.get_default_backend()).get_default_seat();
+    const seat = global.stage.get_context().get_backend().get_default_seat();
     seat.warp_pointer(x, y);
     if (ripple) {
         warpRipple.playAnimation(x, y);
@@ -446,21 +420,10 @@ export function actor_add_child(parent, child) {
 }
 
 /**
- * Backwards compatible later_add function.
+ * Schedules a Meta.Later callback on the compositor.
  */
 export function later_add(...args) {
     global.compositor.get_laters().add(...args);
-}
-
-/**
- * Backwards compatible Display.grab_accelerator function.
- */
-export function grab_accelerator(keystr, keyBindingFlags = Meta.KeyBindingFlags.NONE) {
-    if (Display.grab_accelerator.length > 1) {
-        return Display.grab_accelerator(keystr, keyBindingFlags);
-    } else  {
-        return Display.grab_accelerator(keystr);
-    }
 }
 
 /**

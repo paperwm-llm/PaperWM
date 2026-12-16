@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Cogl from 'gi://Cogl';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Graphene from 'gi://Graphene';
@@ -925,9 +926,9 @@ export class Space extends Array {
         }
 
         /*
-         * Fix (still needed in 45) for bug where move_frame sometimes triggers
-         * another move back to its original position. Make sure tiled windows are
-         * always positioned correctly (synced with clone position).
+         * Workaround for bug where move_frame sometimes triggers another move
+         * back to its original position. Make sure tiled windows are always
+         * positioned correctly (synced with clone position).
          */
         this.signals.connect(metaWindow, 'position-changed', w => {
             // Fullscreen windows sit at their monitor's origin, not at their
@@ -1743,7 +1744,7 @@ border-radius: ${borderWidth}px;
             this.metaBackground = newMetaBackground;
             this.background.content.set({ background: this.metaBackground });
             if (this.color) {
-                this.metaBackground.set_color(Utils.color_from_string(this.color)[1]);
+                this.metaBackground.set_color(Cogl.Color.from_string(this.color)[1]);
             }
             return;
         }
@@ -1777,7 +1778,7 @@ border-radius: ${borderWidth}px;
             this.metaBackground = newMetaBackground;
             this.background.content.set({ background: this.metaBackground });
             if (this.color) {
-                this.metaBackground.set_color(Utils.color_from_string(this.color)[1]);
+                this.metaBackground.set_color(Cogl.Color.from_string(this.color)[1]);
             }
 
             // Fade out the old overlay to reveal the new background beneath
@@ -2049,7 +2050,7 @@ border-radius: ${borderWidth}px;
         // when it is painted. Give it a placeholder before adding it to the
         // scene; updateBackground() replaces this with the workspace image.
         const placeholder = new Meta.Background({ meta_display: display });
-        placeholder.set_color(Utils.color_from_string(this.color ?? '#000000')[1]);
+        placeholder.set_color(Cogl.Color.from_string(this.color ?? '#000000')[1]);
         this.background.content.set({ background: placeholder });
 
         this.actor.insert_child_below(this.background, null);
@@ -3028,10 +3029,6 @@ export const Spaces = class Spaces extends Map {
         }
         inPreview = PreviewMode.SEQUENTIAL;
 
-        if (Main.panel.statusArea.appMenu) {
-            Main.panel.statusArea.appMenu.container.hide();
-        }
-
         this.forEach(s => s.setSpaceTopbarElementsVisible(true));
         this._animateToSpaceOrdered(this.selectedSpace, false);
 
@@ -3143,8 +3140,6 @@ export const Spaces = class Spaces extends Map {
         this.monitors.forEach(space => mru.splice(mru.indexOf(space), 1));
         mru = [space, ...mru];
 
-        if (Main.panel.statusArea.appMenu)
-            Main.panel.statusArea.appMenu.container.hide();
         let monitor = space.monitor;
         this.selectedSpace = space;
 
@@ -3594,30 +3589,18 @@ export function isScratch(metaWindow) {
 }
 
 export function isMaximized(metaWindow) {
-    if (!metaWindow) {
-        return false;
-    }
-    if (typeof metaWindow.is_maximized === 'function') // GNOME >= 49
-        return metaWindow.is_maximized();
-    return metaWindow.get_maximized() === Meta.MaximizeFlags.BOTH;
+    return metaWindow?.is_maximized() ?? false;
 }
 
 function isMaximizedHorizontal(metaWindow) {
-    if (!metaWindow) {
-        return false;
-    }
-    if (typeof metaWindow.get_maximize_flags === 'function') // GNOME >= 49
-        return metaWindow.get_maximize_flags() === Meta.MaximizeFlags.Horizontal;
-    return metaWindow.get_maximized() === Meta.MaximizeFlags.Horizontal;
+    return metaWindow?.get_maximize_flags() === Meta.MaximizeFlags.HORIZONTAL;
 }
 
 function unmaximizeWindow(metaWindow, flags) {
     if (!metaWindow) {
         return false;
     }
-    if (typeof metaWindow.set_unmaximize_flags === 'function') // GNOME >= 49
-        return metaWindow.set_unmaximize_flags(flags);
-    return metaWindow.unmaximize(flags);
+    return metaWindow.set_unmaximize_flags(flags);
 }
 
 export function is_override_redirect(metaWindow) {
@@ -3636,8 +3619,7 @@ export function registerWindow(metaWindow) {
     }
 
     if (metaWindow.clone) {
-        // Can now happen when setting session-modes to "unlock-dialog" or
-        // resetting gnome-shell in-place (e.g. on X11)
+        // Can happen when setting session-modes to "unlock-dialog"
         console.debug("window already registered", metaWindow.title);
         return false;
     }
@@ -4880,7 +4862,7 @@ export function grabBegin(metaWindow, type) {
         });
         break;
     case Meta.GrabOp.MOVING:
-    case Meta.GrabOp.MOVING_UNCONSTRAINED: // introduced in Gnome 44
+    case Meta.GrabOp.MOVING_UNCONSTRAINED:
         if (!isTiled(metaWindow)) {
             floatingMoveGrab = metaWindow;
             return;
@@ -5981,9 +5963,4 @@ export function cycleWorkspaceSettings(dir = 1) {
         unbound[i - n][1].set_int('index', i);
     }
     return space;
-}
-
-// Backward compatibility
-export function defwinprop(...args) {
-    return Settings.defwinprop(...args);
 }
