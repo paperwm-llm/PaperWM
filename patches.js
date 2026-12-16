@@ -12,7 +12,6 @@ import * as Workspace from 'resource:///org/gnome/shell/ui/workspace.js';
 import * as WorkspaceThumbnail from 'resource:///org/gnome/shell/ui/workspaceThumbnail.js';
 import * as WorkspaceAnimation from 'resource:///org/gnome/shell/ui/workspaceAnimation.js';
 import * as AltTab from 'resource:///org/gnome/shell/ui/altTab.js';
-import * as WindowManager from 'resource:///org/gnome/shell/ui/windowManager.js';
 import * as WindowPreview from 'resource:///org/gnome/shell/ui/windowPreview.js';
 import * as Screenshot from 'resource:///org/gnome/shell/ui/screenshot.js';
 
@@ -32,26 +31,17 @@ export function enable(extension) {
     savedProps = new Map();
     gsettings = extension.getSettings();
 
-    // save the last display server used
-    gsettings.set_string(
-        'last-used-display-server',
-        Utils.is_wayland_compositor() ? "Wayland" : "Xorg"
-    );
-
     mutterSettings = new Gio.Settings({ schema_id: 'org.gnome.mutter' });
     signals = new Utils.Signals();
     setupSwipeTrackers();
     setupOverrides();
     enableOverrides();
     setupRuntimeDisables();
-    setupActions();
 }
 
 export function disable() {
     disableOverrides();
     restoreRuntimeDisables();
-    actions.forEach(a => global.stage.add_action(a));
-    actions = null;
 
     signals.destroy();
     signals = null;
@@ -62,7 +52,6 @@ export function disable() {
     mutterSettings = null;
     Utils.timeout_remove(pillSwipeTimer);
     pillSwipeTimer = null;
-    actions = null;
 }
 
 export function registerOverrideProp(obj, name, override, warn = true) {
@@ -210,9 +199,6 @@ export function setupOverrides() {
         });
 
     registerOverrideProp(Main.wm._workspaceTracker, '_checkWorkspaces', _checkWorkspaces);
-
-    if (WindowManager.TouchpadWorkspaceSwitchAction) // disable 4-finger swipe
-        registerOverridePrototype(WindowManager.TouchpadWorkspaceSwitchAction, '_checkActivated', () => false);
 
     // disable swipe gesture trackers
     swipeTrackers.forEach(t => {
@@ -631,33 +617,11 @@ export function restoreRuntimeDisables() {
 export let swipeTrackers; // exported
 export function setupSwipeTrackers() {
     swipeTrackers = [
-        Main?.overview?._overview?._controls?._appDisplay?._swipeTracker, // gnome 49+
-        Main?.overview?._swipeTracker, // gnome 40+
-        Main?.overview?._overview?._controls?._workspacesDisplay?._swipeTracker, // gnome 40+
-        Main?.wm?._workspaceAnimation?._swipeTracker, // gnome 40+
-        Main?.wm?._swipeTracker, // gnome 38 (and below)
+        Main?.overview?._overview?._controls?._appDisplay?._swipeTracker,
+        Main?.overview?._swipeTracker,
+        Main?.overview?._overview?._controls?._workspacesDisplay?._swipeTracker,
+        Main?.wm?._workspaceAnimation?._swipeTracker,
     ].filter(t => typeof t !== 'undefined');
-}
-
-let actions;
-export function setupActions() {
-    /*
-     * Some actions work rather poorly.
-     * In particular the 3-finger hold + tap can randomly activate a minimized
-     * window when tapping after a 3-finger swipe
-     */
-    if (!WindowManager.AppSwitchAction) {
-        actions = [];
-        return;
-    }
-    // eslint-disable-next-line array-callback-return
-    actions = global.stage.get_actions().filter(a => {
-        switch (a.constructor) {
-        case WindowManager.AppSwitchAction:
-            return true;
-        }
-    });
-    actions.forEach(a => global.stage.remove_action(a));
 }
 
 export function _checkWorkspaces() {

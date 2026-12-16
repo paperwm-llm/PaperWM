@@ -17,9 +17,7 @@
         .map(a => a.meta_window)
         .find(w => w.get_stable_sequence() === id) ?? null;
 
-    // Clutter.get_default_backend() on GNOME 45/46, which lack Stage.get_context()
-    const seat = (global.stage.get_context?.().get_backend() ??
-        Clutter.get_default_backend()).get_default_seat();
+    const seat = global.stage.get_context().get_backend().get_default_seat();
     const ptr = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
     const kbd = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
 

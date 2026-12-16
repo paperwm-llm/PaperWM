@@ -1,4 +1,3 @@
-import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 
@@ -9,8 +8,7 @@ import {
     App, Scratch, LiveAltTab, Topbar
 } from './imports.js';
 
-const Seat = (global.stage.get_context?.().get_backend() ??
-    Clutter.get_default_backend()).get_default_seat();
+const Seat = global.stage.get_context().get_backend().get_default_seat();
 const display = global.display;
 
 const KEYBINDINGS_KEY = 'org.gnome.shell.extensions.paperwm.keybindings';
@@ -366,11 +364,7 @@ export function byId(mutterId) {
 }
 
 export function asKeyHandler(actionHandler) {
-    if (Utils.version[0] >= 48) {
-        return (display, mw, evt, binding) => actionHandler(mw, Tiling.spaces.selectedSpace, { display, binding });
-    } else {
-        return (display, mw, binding) => actionHandler(mw, Tiling.spaces.selectedSpace, { display, binding });
-    }
+    return (display, mw, evt, binding) => actionHandler(mw, Tiling.spaces.selectedSpace, { display, binding });
 }
 
 export function impliedOptions(options) {
@@ -592,7 +586,7 @@ export function enableAction(action) {
             return Meta.KeyBindingAction.NONE;
         }
 
-        let actionId = Utils.grab_accelerator(action.keystr);
+        let actionId = display.grab_accelerator(action.keystr, Meta.KeyBindingFlags.NONE);
         if (actionId === Meta.KeyBindingAction.NONE) {
             console.warn("Failed to grab. Binding probably already taken");
             return Meta.KeyBindingAction.NONE;

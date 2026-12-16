@@ -419,9 +419,6 @@ class NavigatorClass {
             Tiling.inGrab?.beginDnD();
         }
 
-        if (Main.panel.statusArea.appMenu)
-            Main.panel.statusArea.appMenu.container.show();
-
         let force = Tiling.inPreview;
         navigating = false;
 

@@ -12,16 +12,10 @@ import { DispatcherMode, Easer } from './utils.js';
 export let grabbed = false;
 
 /**
- * Sets the cursor type to Grabbing or Default, going through each enum type.
+ * Sets the cursor type to Grabbing or Default.
  */
 function setCursorGrabbing(cursorType) {
-    if (Utils.version[0] >= 50) {
-        global.stage.set_cursor_type(cursorType ? Clutter.CursorType.GRABBING : Clutter.CursorType.DEFAULT);
-    } else if (Utils.version[0] >= 48) {
-        global.display.set_cursor(cursorType ? Meta.Cursor.GRABBING : Meta.Cursor.DEFAULT);
-    } else {
-        global.display.set_cursor(cursorType ? Meta.Cursor.MOVE_OR_RESIZE_WINDOW : Meta.Cursor.DEFAULT);
-    }
+    global.stage.set_cursor_type(cursorType ? Clutter.CursorType.GRABBING : Clutter.CursorType.DEFAULT);
 }
 
 let dragDriftTimeout;
@@ -36,16 +30,14 @@ export function disable() {
 }
 
 /**
- * Returns a virtual keyboard that can be used to
- * "escape" of a drag operation when `grab_end_op` is unavailable
- * (i.e. as of Gnome 44 where `grab_end_op` was removed).
+ * Returns a virtual keyboard used to send Escape and break Mutter's drag grab.
  * @returns Clutter.VirtualInputDevice
-*/
+ */
 let virtualKeyboard;
 export function getVirtualKeyboard() {
     if (!virtualKeyboard) {
-        virtualKeyboard = (global.stage.get_context?.().get_backend() ??
-            Clutter.get_default_backend())
+        virtualKeyboard = global.stage.get_context()
+            .get_backend()
             .get_default_seat()
             .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
     }
@@ -78,7 +70,6 @@ export class MoveGrab {
             return;
 
         grabbed = true;
-        global.display.end_grab_op?.(global.get_current_time());
         setCursorGrabbing(true);
         this.dispatcher = new Navigator.getActionDispatcher(DispatcherMode.POINTER);
         this.actor = this.dispatcher.actor;
@@ -410,7 +401,6 @@ export class MoveGrab {
         }
 
         if (event.get_state() & Clutter.ModifierType.CONTROL_MASK) {
-            // NB: only works in wayland
             this.beginDnD();
             return;
         }
@@ -575,18 +565,12 @@ export class MoveGrab {
 
         setCursorGrabbing(false);
 
-        /**
-         * Gnome 44 removed the ability to manually end_grab_op.
-         * Previously we would end the grab_op before doing
-         * PaperWM grabs.  In 44, we can't do this so the grab op
-         * may still be in progress, which is okay, but won't be ended
-         * until we "click out".  We do this here if needed.
-         */
+        // Mutter's drag grab may still be in progress; fake an Escape keypress
+        // to end it for both touch and pointer grabs.
         Utils.later_add(Meta.LaterType.IDLE, () => {
-            if (!global.display.end_grab_op && this.wasTiled) {
+            if (this.wasTiled) {
                 let time = Clutter.get_current_event_time();
 
-                // Fakes an 'Escape' keypress to break Mutter's Wayland grab (works for both Touch and Pointer)
                 getVirtualKeyboard().notify_keyval(time, Clutter.KEY_Escape, Clutter.KeyState.PRESSED);
                 getVirtualKeyboard().notify_keyval(time, Clutter.KEY_Escape, Clutter.KeyState.RELEASED);
             }

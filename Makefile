@@ -23,11 +23,7 @@ RELEASE_FILES = $(JS_FILES) $(UI_FILES) $(RESOURCE_FILES) \
 
 ZIP         := zip
 
-ifneq (,$(shell command -v gnome-extensions))
 GNOME_EXT_DISABLE := gnome-extensions disable
-else
-GNOME_EXT_DISABLE := gnome-shell-extension-tool --disable
-endif
 
 SHELL=/bin/bash
 
